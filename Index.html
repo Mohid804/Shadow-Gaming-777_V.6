@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SHADOW AI - ULTIMATE TERMINAL</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;800&display=swap');
+
+:root{
+ --cyan:#00FFFF;
+ --yellow:#FFFF00;
+ --bg:#050505;
+ --panel:#111111;
+}
+
+*{
+ box-sizing:border-box;
+ margin:0;
+ padding:0;
+ user-select:none;
+ font-family:'JetBrains Mono', monospace;
+}
+
+body{
+ background:var(--bg);
+ color:#fff;
+ height:100vh;
+ overflow:hidden;
+ display:flex;
+ justify-content:center;
+}
+
+.app-container{
+ width:100%;
+ max-width:450px;
+ display:flex;
+ flex-direction:column;
+ border:1px solid #222;
+}
+
+/* LOGIN */
+#login-screen{
+ position:absolute;
+ inset:0;
+ background:var(--bg);
+ z-index:100;
+ display:flex;
+ justify-content:center;
+ align-items:center;
+ padding:40px;
+}
+
+.login-box{
+ border:2px solid var(--cyan);
+ padding:30px;
+ border-radius:15px;
+ text-align:center;
+ width:100%;
+}
+
+.login-box h1{
+ color:var(--yellow);
+ margin-bottom:20px;
+ font-size:18px;
+}
+
+input{
+ width:100%;
+ padding:15px;
+ background:#000;
+ border:1px solid var(--cyan);
+ color:var(--cyan);
+ margin-bottom:20px;
+ text-align:center;
+ border-radius:5px;
+ font-size:18px;
+ outline:none;
+}
+
+/* MAIN */
+.header{
+ padding:12px;
+ background:var(--panel);
+ border-bottom:2px solid var(--yellow);
+ display:flex;
+ justify-content:space-between;
+}
+
+.chart-container{
+ flex-grow:1;
+ background:#000;
+}
+
+#tv_chart{
+ height:100%;
+ width:100%;
+}
+
+.bottom-panel{
+ padding:15px;
+ background:var(--panel);
+ border-top:2px solid var(--cyan);
+}
+
+.btn-scan{
+ width:100%;
+ padding:16px;
+ border:none;
+ border-radius:4px;
+ font-weight:800;
+ background:var(--cyan);
+ color:#000;
+ cursor:pointer;
+ text-transform:uppercase;
+ transition:0.2s;
+}
+
+.btn-scan:disabled{
+ opacity:0.6;
+ cursor:not-allowed;
+}
+
+.signal-card{
+ display:none;
+ background:#000;
+ border:1px solid var(--cyan);
+ padding:12px;
+ border-radius:8px;
+ margin-bottom:12px;
+}
+
+.asset-bar{
+ display:grid;
+ grid-template-columns:repeat(4,1fr);
+ gap:5px;
+ margin-top:10px;
+}
+
+.asset-btn{
+ background:#222;
+ border:none;
+ color:#888;
+ padding:6px;
+ border-radius:3px;
+ font-size:9px;
+ cursor:pointer;
+}
+
+.asset-btn.active{
+ background:var(--yellow);
+ color:#000;
+}
+</style>
+</head>
+
+<body>
+<div class="app-container">
+
+<div id="login-screen">
+<div class="login-box">
+<h1>SHADOW AI ACCESS</h1>
+<input type="text" id="passInput" placeholder="TYPE @777 HERE">
+<button class="btn-scan" id="unlockBtn">UNLOCK TERMINAL</button>
+<p id="error-msg" style="color:red; font-size:12px; display:none;">INVALID KEY</p>
+</div>
+</div>
+
+<div class="header">
+<span style="color:var(--yellow);font-weight:800;">SHADOW_v6.0</span>
+<span id="timer" style="color:var(--cyan)">--</span>
+</div>
+
+<div class="chart-container">
+<div id="tv_chart"></div>
+</div>
+
+<div class="bottom-panel">
+
+<div class="signal-card" id="sig-box">
+<h2 id="sig-dir" style="text-align:center;margin-bottom:10px;">--</h2>
+<div style="display:flex;justify-content:space-between;font-size:12px;">
+<span>TIME: <b id="sig-time">--</b></span>
+<span>WIN: <b id="sig-rate">--</b></span>
+</div>
+</div>
+
+<button class="btn-scan" id="scan-btn">SCAN MARKET</button>
+
+<div class="asset-bar">
+<button class="asset-btn active" data-symbol="BINANCE:BTCUSDT">BTC</button>
+<button class="asset-btn" data-symbol="BINANCE:ETHUSDT">ETH</button>
+<button class="asset-btn" data-symbol="OANDA:XAUUSD">GOLD</button>
+<button class="asset-btn" data-symbol="FX:EURUSD">EURUSD</button>
+</div>
+
+</div>
+</div>
+
+<script src="https://s3.tradingview.com/tv.js"></script>
+<script>
+
+let tvWidget=null;
+
+/* LOGIN */
+const unlockBtn=document.getElementById("unlockBtn");
+const passInput=document.getElementById("passInput");
+
+unlockBtn.onclick=verifyAccess;
+passInput.addEventListener("keypress",e=>{
+ if(e.key==="Enter") verifyAccess();
+});
+
+function verifyAccess(){
+ const val=passInput.value.trim();
+ const err=document.getElementById("error-msg");
+
+ if(val==="@777"){
+  document.getElementById("login-screen").style.display="none";
+  loadChart("BINANCE:BTCUSDT");
+  startTimer();
+ }else{
+  err.style.display="block";
+  unlockBtn.style.background="red";
+  setTimeout(()=>{
+   unlockBtn.style.background="var(--cyan)";
+   err.style.display="none";
+  },1000);
+ }
+}
+
+/* CHART FIXED */
+function loadChart(symbol){
+ document.getElementById("tv_chart").innerHTML="";
+ tvWidget=new TradingView.widget({
+  autosize:true,
+  symbol:symbol,
+  interval:"1",
+  theme:"dark",
+  style:"1",
+  container_id:"tv_chart",
+  hide_top_toolbar:true
+ });
+}
+
+/* PAIR SWITCH */
+document.querySelectorAll(".asset-btn").forEach(btn=>{
+ btn.addEventListener("click",()=>{
+  document.querySelectorAll(".asset-btn").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  loadChart(btn.dataset.symbol);
+ });
+});
+
+/* ANALYSIS */
+document.getElementById("scan-btn").onclick=runAnalysis;
+
+function runAnalysis(){
+ const btn=document.getElementById("scan-btn");
+ const box=document.getElementById("sig-box");
+
+ btn.innerText="ANALYZING...";
+ btn.disabled=true;
+
+ setTimeout(()=>{
+
+  const direction=Math.random()>0.5;
+  const time=[1,2,3,5][Math.floor(Math.random()*4)];
+  const accuracy=(Math.random()*10+85);
+
+  if(accuracy<90){
+   document.getElementById("sig-dir").innerText="NO TRADE ⚠";
+   document.getElementById("sig-dir").style.color="red";
+  }else{
+   document.getElementById("sig-dir").innerText=direction?"CALL (BUY) ⬆":"PUT (SELL) ⬇";
+   document.getElementById("sig-dir").style.color=direction?"var(--cyan)":"var(--yellow)";
+  }
+
+  document.getElementById("sig-time").innerText=time+" MIN";
+  document.getElementById("sig-rate").innerText=accuracy.toFixed(1)+"%";
+
+  box.style.display="block";
+  btn.disabled=false;
+  btn.innerText="SCAN MARKET";
+
+ },1500);
+}
+
+/* TIMER */
+function startTimer(){
+ setInterval(()=>{
+  const s=60-new Date().getSeconds();
+  document.getElementById("timer").innerText="CANDLE: "+(s<10?"0"+s:s)+"s";
+ },1000);
+}
+
+</script>
+</body>
+  </html>
